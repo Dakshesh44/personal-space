@@ -1,0 +1,138 @@
+openapi: 3.1.0
+info:
+  title: Personal Space Local API
+  version: 1.0.0
+  description: Local-first API. Only the routes below have been migrated to Spring Boot so far.
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+security:
+  - ApiKey: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Liveness check
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Health'}
+  /health/ready:
+    get:
+      security: []
+      summary: Database readiness check
+      responses:
+        '200':
+          description: Database is ready
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Health'}
+                  - type: object
+                    required: [database]
+                    properties: {database: {type: string, const: ok}}
+  /{resource}:
+    parameters:
+      - name: resource
+        in: path
+        required: true
+        schema: {type: string, enum: [tasks, goals, events, notes, projects]}
+    get:
+      summary: List records
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200': {description: Record list}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      summary: Create a record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateRecord'}
+      responses:
+        '201': {description: Created record}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /{resource}/{id}:
+    parameters:
+      - name: resource
+        in: path
+        required: true
+        schema: {type: string, enum: [tasks, goals, events, notes, projects]}
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      summary: Get a record
+      responses:
+        '200': {description: Record}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    patch:
+      summary: Update allowed record fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateRecord'}
+      responses:
+        '200': {description: Updated record}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      summary: Delete, soft-delete, or archive a record by resource policy
+      responses:
+        '200': {description: Deletion result}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  responses:
+    Problem:
+      description: Request failed
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status: {type: string, const: ok}
+        service: {type: string, const: personal-space-local}
+    CreateRecord:
+      type: object
+      description: Fields depend on resource; see API.md for allowlists.
+      additionalProperties: true
+    UpdateRecord:
+      type: object
+      minProperties: 1
+      additionalProperties: true
+    Problem:
+      type: object
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: {type: string}
+              message: {type: string}

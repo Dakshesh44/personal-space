@@ -1,0 +1,27 @@
+services:
+  personal-space-api:
+    build: ./backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    environment:
+      PERSONAL_SPACE_DB_PATH: /data/personal_space.sqlite3
+      PERSONAL_SPACE_LOCAL_API_KEY: "${PERSONAL_SPACE_LOCAL_API_KEY:?Set PERSONAL_SPACE_LOCAL_API_KEY before starting Docker Compose}"
+      PERSONAL_SPACE_API_HOST: 0.0.0.0
+    volumes:
+      - personal-space-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:8000/api/v1/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  personal-space-data:
+  ollama-data:

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">Personal Space system design</title>
+  <desc id="desc">Local-first Windows planner architecture: Flutter desktop app connects over loopback to the Spring Boot Java API and SQLite database. AI, browser tracking and cloud sync are shown as planned integrations during backend migration.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4f7fb"/><stop offset="1" stop-color="#eaf0f7"/></linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#263b55" flood-opacity=".11"/></filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#667d98"/></marker>
+    <marker id="arrowDash" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#9a7a3b"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#17283d}.title{font-size:37px;font-weight:700;letter-spacing:-.5px}.sub{font-size:17px;fill:#53677f}.heading{font-size:19px;font-weight:700}.body{font-size:15px;fill:#53677f}.small{font-size:13px;fill:#667b94}.tag{font-size:12px;font-weight:700;letter-spacing:.7px}.line{fill:none;stroke:#667d98;stroke-width:2.4;marker-end:url(#arrow)}.dash{fill:none;stroke:#9a7a3b;stroke-width:2.2;stroke-dasharray:8 7;marker-end:url(#arrowDash)}
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="url(#bg)"/>
+  <text x="72" y="78" class="title">Personal Space</text>
+  <text x="72" y="111" class="sub">Simple system design · private, local-first personal organizer</text>
+  <rect x="72" y="146" width="1296" height="490" rx="26" fill="#fff" stroke="#d7e0eb" stroke-width="1.5"/>
+  <rect x="96" y="165" width="176" height="29" rx="14" fill="#e9f1fb"/>
+  <text x="112" y="185" class="tag" fill="#315b88">ON YOUR WINDOWS PC</text>
+
+  <g filter="url(#shadow)">
+    <rect x="116" y="246" width="280" height="202" rx="18" fill="#f7faff" stroke="#c8d9ec" stroke-width="1.5"/>
+    <rect x="116" y="246" width="8" height="202" rx="4" fill="#4285c5"/>
+    <text x="145" y="284" class="heading">Flutter desktop app</text>
+    <text x="145" y="314" class="body">Native Windows interface</text>
+    <text x="145" y="344" class="body">Tasks · notes · goals · focus</text>
+    <text x="145" y="370" class="body">Planning · analytics · search</text>
+    <text x="145" y="411" class="small">API key held in Windows Credential Manager</text>
+
+    <rect x="511" y="220" width="392" height="252" rx="20" fill="#f6fbf8" stroke="#c8e1d3" stroke-width="1.5"/>
+    <rect x="511" y="220" width="8" height="252" rx="4" fill="#48a278"/>
+    <text x="542" y="260" class="heading">Spring Boot local service</text>
+    <text x="542" y="292" class="body">Java 21 API · localhost:8000</text>
+    <text x="542" y="322" class="body">X-API-Key protected endpoints</text>
+    <text x="542" y="352" class="body">Tasks · goals · events</text>
+    <text x="542" y="378" class="body">Notes · projects · health</text>
+    <rect x="542" y="403" width="234" height="37" rx="10" fill="#e7f4ed"/>
+    <text x="557" y="427" class="small" fill="#347556">Binds to loopback for local use</text>
+
+    <rect x="1040" y="226" width="270" height="160" rx="18" fill="#fffaf1" stroke="#ead9b8" stroke-width="1.5"/>
+    <rect x="1040" y="226" width="8" height="160" rx="4" fill="#d6a449"/>
+    <text x="1071" y="264" class="heading">SQLite database</text>
+    <text x="1071" y="296" class="body">Local persistent storage</text>
+    <text x="1071" y="324" class="body">Tasks, events, notes, logs</text>
+    <text x="1071" y="352" class="body">Works without cloud access</text>
+
+    <rect x="1040" y="431" width="270" height="142" rx="18" fill="#f7f5fc" stroke="#d9d0ee" stroke-width="1.5"/>
+    <rect x="1040" y="431" width="8" height="142" rx="4" fill="#8871bb"/>
+    <text x="1071" y="469" class="heading">Ollama integration</text>
+    <text x="1071" y="501" class="body">Optional local language model</text>
+    <text x="1071" y="529" class="body">Spring API connection pending</text>
+
+    <rect x="116" y="505" width="280" height="94" rx="16" fill="#f6f8fb" stroke="#d7e0eb" stroke-width="1.5"/>
+    <text x="145" y="541" class="heading">Browser extension</text>
+    <text x="145" y="570" class="body">Optional · domain time tracking</text>
+  </g>
+  <path d="M396 338H500" class="line"/><text x="413" y="323" class="small">HTTP + API key</text>
+  <path d="M903 313H1028" class="line"/><text x="920" y="298" class="small">read / write</text>
+  <path d="M903 420C962 420 963 494 1028 494" class="dash"/><text x="918" y="459" class="small">planned integration</text>
+  <path d="M396 551H485C510 551 490 452 500 410" class="line"/><text x="405" y="537" class="small">profile token · loopback</text>
+
+  <rect x="72" y="670" width="1296" height="154" rx="23" fill="#fff" stroke="#e4d9c3" stroke-width="1.5"/>
+  <rect x="96" y="688" width="225" height="27" rx="13" fill="#fbf4e7"/>
+  <text x="111" y="707" class="tag" fill="#8b6b34">FUTURE CLOUD FOUNDATION</text>
+  <rect x="121" y="739" width="268" height="58" rx="14" fill="#fffcf6" stroke="#e6d7b9" stroke-width="1.5"/>
+  <text x="146" y="765" class="heading">AES-256-GCM envelopes</text>
+  <text x="146" y="786" class="small">Encrypt on device before upload</text>
+  <path d="M389 768H499" class="dash"/>
+  <rect x="511" y="739" width="326" height="58" rx="14" fill="#fffcf6" stroke="#e6d7b9" stroke-width="1.5"/>
+  <text x="536" y="765" class="heading">AWS S3 + Cognito · Terraform</text>
+  <text x="536" y="786" class="small">Infrastructure foundation only</text>
+  <rect x="903" y="737" width="405" height="62" rx="14" fill="#fff4ed" stroke="#f0d0bb" stroke-width="1.5"/>
+  <text x="927" y="763" class="heading" fill="#895236">Production cloud sync is not connected</text>
+  <text x="927" y="785" class="small">No live multi-device sync in the current app</text>
+  <path d="M837 768H892" class="dash"/>
+  <text x="72" y="866" class="small">Current product: Windows-first · Java migration in progress · mobile support deferred</text>
+</svg>

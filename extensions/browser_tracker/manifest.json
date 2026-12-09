@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Personal Space Browser Activity",
+  "version": "0.2.0",
+  "description": "Locally records active website time for a registered browser profile.",
+  "permissions": ["tabs", "storage", "idle", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": { "service_worker": "service_worker.js" },
+  "action": { "default_title": "Personal Space tracking", "default_popup": "popup.html" },
+  "options_page": "options.html"
+}
