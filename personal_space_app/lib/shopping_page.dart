@@ -54,8 +54,10 @@ class _ShoppingPageState extends State<ShoppingPage> {
   }
 
   void _onDataChanged() => _refresh();
-  void _refresh() =>
-      setState(() => _items = widget.client.list('shopping_items'));
+  void _refresh() {
+    final items = widget.client.list('shopping_items');
+    setState(() => _items = items);
+  }
 
   Future<void> _editItem([Map<String, dynamic>? item]) async {
     final values = await showDialog<Map<String, dynamic>>(
@@ -297,22 +299,28 @@ class _ShoppingMetric extends StatelessWidget {
         children: [
           Icon(icon, color: color),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(color: appMuted, fontSize: 12),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: appMuted, fontSize: 12),
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -61,7 +61,10 @@ class _ExpensesPageState extends State<ExpensesPage> {
   }
 
   void _onDataChanged() => _refresh();
-  void _refresh() => setState(() => _expenses = widget.client.list('expenses'));
+  void _refresh() {
+    final expenses = widget.client.list('expenses');
+    setState(() => _expenses = expenses);
+  }
 
   Future<void> _editExpense([Map<String, dynamic>? expense]) async {
     final values = await showDialog<Map<String, dynamic>>(
