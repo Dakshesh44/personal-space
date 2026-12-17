@@ -31,7 +31,16 @@ For container deployment, set `PERSONAL_SPACE_LOCAL_API_KEY` in the environment 
 
 ## API and persistence
 
-The current Java API implements health/readiness and CRUD for tasks, goals, events, notes, and projects. Request and response fields use `snake_case`. See [API documentation](docs/API.md) and the checked-in [OpenAPI contract](docs/openapi.yaml).
+The current Java API implements health/readiness and CRUD for tasks, goals, events, notes, projects, expenses, shopping items, habits, health logs, medicine records, plans, study sessions, and app distraction logs. It also provides habit logs and streak summaries plus a study analytics dashboard. Request and response fields use `snake_case`. See [API documentation](docs/API.md) and the checked-in [OpenAPI contract](docs/openapi.yaml).
+
+## Day-to-day tools
+
+- **Expenses:** record spending with amount, category, date, currency, and notes; review monthly totals and category summaries.
+- **Shopping list:** keep a categorized list, track quantities, and mark items as needed or bought.
+- **Habits:** create recurring habits, log completions, and review current and longest streaks in Goals.
+- **Health and analytics:** record health metrics and medicine doses, then review study, task, goal, and health summaries.
+
+These tools use the local SQLite database and the authenticated Java API. Expense totals are based on entries recorded in the app; they are not bank-linked.
 
 The migration creates or reuses the core SQLite tables with Flyway. Existing Python-era tables and data are kept in place; Flyway baselines a non-empty database instead of replacing it. This is not yet a complete schema or data migration for all legacy features. See [database schema and migration status](docs/DATA_MODEL.md).
 
@@ -60,4 +69,4 @@ The Spring Boot test suite covers authentication, health response shape, and res
 
 ## Migration status
 
-This repository is in the middle of the Python-to-Java backend migration. The former FastAPI implementation remains under `legacy/python-backend` as a behavior reference while the Spring API is brought to feature parity. The Flutter app is configured to launch the Java service when its jar is built, but workflows that rely on unported AI, analytics, reminders, screen-time, study, sync, roadmap, exam, or browser-activity endpoints are not yet complete on Java. A local Git repository is initialized; its GitHub remote is pending the target owner, visibility, and GitHub authentication.
+This repository is in the middle of the Python-to-Java backend migration. The former FastAPI implementation remains under `legacy/python-backend` as a behavior reference. The Java service now supports the Health records and study analytics used by the desktop app, alongside the day-to-day tools listed above. Some workflows still depend on unported AI, reminders, screen-time, sync, roadmap, exam, and browser-activity endpoints. The GitHub remote is configured at [Dakshesh44/personal-space](https://github.com/Dakshesh44/personal-space); its private visibility should be preserved.

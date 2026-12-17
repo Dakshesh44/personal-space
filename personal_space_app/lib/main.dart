@@ -21,6 +21,8 @@ import 'startup_page.dart';
 import 'tasks_page.dart';
 import 'exams_page.dart';
 import 'health_page.dart';
+import 'expenses_page.dart';
+import 'shopping_page.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -502,6 +504,16 @@ class _AppShellState extends State<_AppShell> {
       onConfigureAI: widget.onSettings,
     ),
     AnalyticsPage(client: widget.client, dataRevision: _appData.revision),
+    ExpensesPage(
+      client: widget.client,
+      dataRevision: _appData.revision,
+      onDataChanged: _appData.recordChange,
+    ),
+    ShoppingPage(
+      client: widget.client,
+      dataRevision: _appData.revision,
+      onDataChanged: _appData.recordChange,
+    ),
   ];
 
   static const _destinations = [
@@ -555,6 +567,16 @@ class _AppShellState extends State<_AppShell> {
       selectedIcon: Icon(Icons.query_stats_rounded),
       label: Text('Analytics'),
     ),
+    NavigationRailDestination(
+      icon: Icon(Icons.account_balance_wallet_outlined),
+      selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+      label: Text('Expenses'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.shopping_cart_outlined),
+      selectedIcon: Icon(Icons.shopping_cart_rounded),
+      label: Text('Shopping'),
+    ),
   ];
 
   static const _pageTitles = [
@@ -568,6 +590,8 @@ class _AppShellState extends State<_AppShell> {
     'Calendar',
     'AI Space',
     'Analytics',
+    'Expenses',
+    'Shopping list',
   ];
 
   @override
@@ -664,6 +688,17 @@ class _AppShellState extends State<_AppShell> {
     await file.writeAsString(jsonEncode(_notifiedMedicineSchedules));
   }
 
+  Future<List<Map<String, dynamic>>> _loadOptionalRecords(
+    String resource,
+  ) async {
+    try {
+      return await widget.client.list(resource);
+    } on BackendException catch (error) {
+      if (error.statusCode == 404) return [];
+      rethrow;
+    }
+  }
+
   Future<void> _checkDueReminders() async {
     if (_checkingNotifications || !mounted) return;
     _checkingNotifications = true;
@@ -672,8 +707,8 @@ class _AppShellState extends State<_AppShell> {
       await _loadMedicineNotificationState();
       await _checkDailyReviewNotification();
       final results = await Future.wait([
-        widget.client.list('reminders'),
-        widget.client.list('medicine'),
+        _loadOptionalRecords('reminders'),
+        _loadOptionalRecords('medicine'),
         widget.client.list('tasks'),
       ]);
       final reminders = results[0];
@@ -1147,7 +1182,7 @@ class _AppShellState extends State<_AppShell> {
                   4,
                   7,
                 ], expanded),
-                _navigationSection('PERSONAL', const [5, 6], expanded),
+                _navigationSection('PERSONAL', const [5, 6, 10, 11], expanded),
                 _navigationSection('INTELLIGENCE', const [8, 9], expanded),
               ],
             ),
@@ -1272,8 +1307,11 @@ class _AppShellState extends State<_AppShell> {
               _openNavigation,
           const SingleActivator(LogicalKeyboardKey.keyF, control: true):
               _openSearch,
-          const SingleActivator(LogicalKeyboardKey.keyN, control: true, shift: true):
-              _quickCaptureTask,
+          const SingleActivator(
+            LogicalKeyboardKey.keyN,
+            control: true,
+            shift: true,
+          ): _quickCaptureTask,
           const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
               _adjustZoom(0.1),
           const SingleActivator(LogicalKeyboardKey.minus, control: true): () =>

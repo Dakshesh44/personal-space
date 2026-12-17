@@ -46,5 +46,9 @@ public class JdbcRecordRepository implements RecordRepository {
     @Override public void archiveProject(String id) {
         jdbc.update("UPDATE projects SET status = 'archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?", id);
     }
+    @Override public void deleteHabit(String id) {
+        jdbc.update("DELETE FROM habit_logs WHERE habit_id = ?", id);
+        jdbc.update("DELETE FROM habits WHERE id = ?", id);
+    }
     @Override public void delete(String table, String id) { jdbc.update("DELETE FROM " + table + " WHERE id = ?", id); }
 }

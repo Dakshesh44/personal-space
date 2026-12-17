@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Personal Space Local API
   version: 1.0.0
-  description: Local-first API. Only the routes below have been migrated to Spring Boot so far.
+  description: Local-first API. CRUD resources include tasks, goals, events, notes, projects, expenses, shopping items, habits, health logs, medicine records, plans, study sessions, and app activity logs. Habit and study analytics have dedicated routes.
 servers:
   - url: http://127.0.0.1:8000/api/v1
 security:
@@ -33,12 +33,86 @@ paths:
                   - type: object
                     required: [database]
                     properties: {database: {type: string, const: ok}}
+  /habits/{habitId}/logs:
+    parameters:
+      - name: habitId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      summary: List habit completion logs
+      responses:
+        '200': {description: Completion logs}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      summary: Record a habit completion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [habit_id, completed_at]
+              properties:
+                habit_id: {type: string}
+                completed_at: {type: string, format: date-time}
+                note: {type: string}
+      responses:
+        '201': {description: Completion recorded}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /habits/{habitId}/streak:
+    parameters:
+      - name: habitId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      summary: Get habit streak summary
+      responses:
+        '200':
+          description: Current streak and all-time completion summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [habit_id, current_streak, longest_streak, completed_days]
+                properties:
+                  habit_id: {type: string}
+                  current_streak: {type: integer}
+                  longest_streak: {type: integer}
+                  completed_days: {type: integer}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /analytics/study-dashboard:
+    get:
+      summary: Get study and completed-task analytics
+      parameters:
+        - name: days
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 365, default: 28}
+      responses:
+        '200':
+          description: Study focus totals, daily trend, completion totals, and subject summaries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyDashboard'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /distractions:
+    delete:
+      summary: Clear app activity records
+      responses:
+        '200': {description: Deletion result}
+        '401': {$ref: '#/components/responses/Problem'}
   /{resource}:
     parameters:
       - name: resource
         in: path
         required: true
-        schema: {type: string, enum: [tasks, goals, events, notes, projects]}
+        schema: {type: string, enum: [tasks, goals, events, notes, projects, expenses, shopping_items, habits, health-logs, medicine, plans, study, distractions]}
     get:
       summary: List records
       parameters:
@@ -66,7 +140,7 @@ paths:
       - name: resource
         in: path
         required: true
-        schema: {type: string, enum: [tasks, goals, events, notes, projects]}
+        schema: {type: string, enum: [tasks, goals, events, notes, projects, expenses, shopping_items, habits, health-logs, medicine, plans, study, distractions]}
       - name: id
         in: path
         required: true
@@ -114,6 +188,29 @@ components:
       properties:
         status: {type: string, const: ok}
         service: {type: string, const: personal-space-local}
+    StudyDashboard:
+      type: object
+      required: [focus_minutes, completed_actions, study_streak, daily, subjects]
+      properties:
+        focus_minutes: {type: integer}
+        completed_actions: {type: integer}
+        study_streak: {type: integer}
+        daily:
+          type: array
+          items:
+            type: object
+            properties:
+              date: {type: string, format: date}
+              focus_minutes: {type: integer}
+              goal_minutes: {type: integer}
+              completed_actions: {type: integer}
+        subjects:
+          type: array
+          items:
+            type: object
+            properties:
+              subject: {type: string}
+              minutes: {type: integer}
     CreateRecord:
       type: object
       description: Fields depend on resource; see API.md for allowlists.

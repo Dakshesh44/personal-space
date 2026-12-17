@@ -10,12 +10,20 @@ import java.util.*;
 @Service
 public class RecordService {
     private record Resource(String table, Set<String> columns, String order, String filter, String deletePolicy) {}
-    private static final Map<String, Resource> RESOURCES = Map.of(
-        "tasks", new Resource("tasks", Set.of("title", "description", "status", "priority", "planned_minutes", "due_at", "actual_minutes", "project_id", "goal_id", "roadmap_item_id"), "status, due_at", null, "delete"),
-        "goals", new Resource("goals", Set.of("title", "description", "period", "target_date", "parent_goal_id", "status"), "updated_at DESC", null, "delete"),
-        "events", new Resource("events", Set.of("title", "category", "start_at", "end_at", "recurrence", "recurrence_end", "duration_minutes", "status", "source_device_id", "privacy_class", "notes"), "start_at DESC", "deleted = 0", "soft"),
-        "notes", new Resource("notes", Set.of("title", "body", "privacy_class", "goal_id", "roadmap_item_id", "task_id"), "updated_at DESC", null, "delete"),
-        "projects", new Resource("projects", Set.of("name", "description", "status"), "updated_at DESC", null, "archive")
+    private static final Map<String, Resource> RESOURCES = Map.ofEntries(
+        Map.entry("tasks", new Resource("tasks", Set.of("title", "description", "status", "priority", "planned_minutes", "due_at", "actual_minutes", "project_id", "goal_id", "roadmap_item_id"), "status, due_at", null, "delete")),
+        Map.entry("goals", new Resource("goals", Set.of("title", "description", "period", "target_date", "parent_goal_id", "status"), "updated_at DESC", null, "delete")),
+        Map.entry("events", new Resource("events", Set.of("title", "category", "start_at", "end_at", "recurrence", "recurrence_end", "duration_minutes", "status", "source_device_id", "privacy_class", "notes"), "start_at DESC", "deleted = 0", "soft")),
+        Map.entry("notes", new Resource("notes", Set.of("title", "body", "privacy_class", "goal_id", "roadmap_item_id", "task_id"), "updated_at DESC", null, "delete")),
+        Map.entry("projects", new Resource("projects", Set.of("name", "description", "status"), "updated_at DESC", null, "archive")),
+        Map.entry("expenses", new Resource("expenses", Set.of("title", "amount", "currency", "category", "spent_at", "notes"), "spent_at DESC", null, "delete")),
+        Map.entry("shopping_items", new Resource("shopping_items", Set.of("title", "quantity", "category", "status", "notes"), "status, updated_at DESC", null, "delete")),
+        Map.entry("habits", new Resource("habits", Set.of("name", "cadence", "active"), "active DESC, name", null, "habit")),
+        Map.entry("health-logs", new Resource("health_logs", Set.of("logged_at", "metric", "value", "unit", "notes", "privacy_class"), "logged_at DESC", null, "delete")),
+        Map.entry("medicine", new Resource("medicine_records", Set.of("medicine_name", "scheduled_at", "taken_at", "status", "dose", "notes", "privacy_class"), "COALESCE(taken_at, scheduled_at, created_at) DESC", null, "delete")),
+        Map.entry("plans", new Resource("plans", Set.of("title", "planned_start", "planned_end", "planned_minutes", "linked_task_id", "category", "status"), "planned_start DESC", null, "delete")),
+        Map.entry("study", new Resource("study_sessions", Set.of("subject", "started_at", "ended_at", "duration_minutes", "notes", "goal_id", "roadmap_item_id", "task_id"), "started_at DESC", null, "delete")),
+        Map.entry("distractions", new Resource("distraction_logs", Set.of("app_name", "category", "started_at", "duration_minutes", "duration_seconds", "notes"), "started_at DESC", null, "delete"))
     );
 
     private final RecordRepository repository;
@@ -55,6 +63,7 @@ public class RecordService {
         switch (spec.deletePolicy()) {
             case "soft" -> repository.softDeleteEvent(id);
             case "archive" -> repository.archiveProject(id);
+            case "habit" -> repository.deleteHabit(id);
             default -> repository.delete(spec.table(), id);
         }
         return Map.of("deleted", true, "id", id);
@@ -72,13 +81,40 @@ public class RecordService {
         invalid.removeAll(spec.columns());
         if (create) invalid.remove("id");
         if (!invalid.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported fields: " + String.join(", ", invalid));
-        String required = name.equals("projects") ? "name" : "title";
+        String required = switch (name) {
+            case "projects", "habits" -> "name";
+            case "health-logs" -> "metric";
+            case "medicine" -> "medicine_name";
+            case "study" -> "subject";
+            case "distractions" -> "app_name";
+            default -> "title";
+        };
         if (create && (!(body.get(required) instanceof String text) || text.isBlank()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, required + " is required");
         if (name.equals("goals") && create && (!(body.get("period") instanceof String period) || period.isBlank()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period is required");
         if (name.equals("events") && create && !(body.get("start_at") instanceof String))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "start_at is required");
+        if (name.equals("health-logs") && create && !(body.get("logged_at") instanceof String))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "logged_at is required");
+        if (name.equals("plans") && create && !(body.get("planned_start") instanceof String))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "planned_start is required");
+        if ((name.equals("study") || name.equals("distractions")) && create &&
+                !(body.get("started_at") instanceof String))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "started_at is required");
+        if (name.equals("medicine") && create && body.get("status") != null &&
+                !Set.of("scheduled", "taken", "missed").contains(body.get("status")))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status must be scheduled, taken, or missed");
+        if (name.equals("expenses")) {
+            Object amount = body.get("amount");
+            if (create && (!(amount instanceof Number number) || number.doubleValue() <= 0))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "amount must be greater than zero");
+            if (create && (!(body.get("spent_at") instanceof String spentAt) || spentAt.isBlank()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "spent_at is required");
+            Object currency = body.get("currency");
+            if (currency != null && (!(currency instanceof String code) || code.length() != 3))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "currency must be a 3-letter code");
+        }
     }
     private ResponseStatusException missing(String name) { return new ResponseStatusException(HttpStatus.NOT_FOUND, name + " record not found"); }
     private List<String> sorted(Collection<String> values) { return new ArrayList<>(new TreeSet<>(values)); }

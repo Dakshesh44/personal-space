@@ -29,6 +29,8 @@ Color moduleAccent(String module) => switch (module.toLowerCase()) {
   'notes' => appLavender,
   'ai space' => appGreen,
   'analytics' => appTeal,
+  'expenses' => appGreen,
+  'shopping list' => appAmber,
   _ => appPurple,
 };
 

@@ -165,7 +165,12 @@ class _GoalsPageState extends State<GoalsPage> {
             .where((goal) => goal['status'] != 'active')
             .toList();
         final activeHabits = habits
-            .where((habit) => habit['active'] == true)
+            .where(
+              (habit) =>
+                  habit['active'] == true ||
+                  habit['active'] == 1 ||
+                  habit['active'] == '1',
+            )
             .toList();
 
         return PageBody(
@@ -238,12 +243,17 @@ class _GoalsPageState extends State<GoalsPage> {
                             final desiredColumns = count <= 1
                                 ? 1
                                 : count <= 4
-                                    ? 2
-                                    : 3;
-                            final columns = desiredColumns.clamp(
-                              1,
-                              (constraints.maxWidth / 250).floor().clamp(1, 3),
-                            ).toInt();
+                                ? 2
+                                : 3;
+                            final columns = desiredColumns
+                                .clamp(
+                                  1,
+                                  (constraints.maxWidth / 250).floor().clamp(
+                                    1,
+                                    3,
+                                  ),
+                                )
+                                .toInt();
                             return GridView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),

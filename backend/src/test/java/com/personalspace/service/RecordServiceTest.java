@@ -67,6 +67,7 @@ class RecordServiceTest {
         @Override public void update(String table, String id, List<String> columns, List<Object> values) { calls++; }
         @Override public void softDeleteEvent(String id) { calls++; }
         @Override public void archiveProject(String id) { calls++; }
+        @Override public void deleteHabit(String id) { calls++; }
         @Override public void delete(String table, String id) { calls++; rows.remove(id); }
     }
 }

@@ -18,7 +18,17 @@ Send `X-API-Key: <local key>` on all routes other than health checks. Set the ke
 | PATCH | `/{resource}/{id}` | Update supplied fields |
 | DELETE | `/{resource}/{id}` | Delete, soft-delete events, archive projects |
 
-`resource` is currently one of `tasks`, `goals`, `events`, `notes`, or `projects`. Each supports an explicit field allowlist. Unknown resources and fields return 404 and 400 respectively. List limits default to 100.
+`resource` is currently one of `tasks`, `goals`, `events`, `notes`, `projects`, `expenses`, `shopping_items`, `habits`, `health-logs`, `medicine`, `plans`, `study`, or `distractions`. Each supports an explicit field allowlist. Unknown resources and fields return 404 and 400 respectively. List limits default to 100.
+
+Habit-specific routes:
+
+| Method | Route | Behavior |
+|---|---|---|
+| GET | `/habits/{habit_id}/logs` | List completion logs |
+| POST | `/habits/{habit_id}/logs` | Record a completion (`habit_id` matching the path, `completed_at`, optional `note`) |
+| GET | `/habits/{habit_id}/streak` | Return current streak, longest streak, and completed days |
+| GET | `/analytics/study-dashboard?days=28` | Return daily focus and completed-task totals plus subject summaries (`days` from 1 to 365) |
+| DELETE | `/distractions` | Clear saved app activity logs |
 
 Create and update field allowlists:
 
@@ -29,8 +39,16 @@ Create and update field allowlists:
 | `events` | `title`, `category`, `start_at`, `end_at`, `recurrence`, `recurrence_end`, `duration_minutes`, `status`, `source_device_id`, `privacy_class`, `notes` |
 | `notes` | `title`, `body`, `privacy_class`, `goal_id`, `roadmap_item_id`, `task_id` |
 | `projects` | `name`, `description`, `status` |
+| `expenses` | `title`, `amount`, `currency`, `category`, `spent_at`, `notes` |
+| `shopping_items` | `title`, `quantity`, `category`, `status`, `notes` |
+| `habits` | `name`, `cadence`, `active` |
+| `health-logs` | `logged_at`, `metric`, `value`, `unit`, `notes`, `privacy_class` |
+| `medicine` | `medicine_name`, `scheduled_at`, `taken_at`, `status`, `dose`, `notes`, `privacy_class` |
+| `plans` | `title`, `planned_start`, `planned_end`, `planned_minutes`, `linked_task_id`, `category`, `status` |
+| `study` | `subject`, `started_at`, `ended_at`, `duration_minutes`, `notes`, `goal_id`, `roadmap_item_id`, `task_id` |
+| `distractions` | `app_name`, `category`, `started_at`, `duration_minutes`, `duration_seconds`, `notes` |
 
-Create requires `title` for tasks, goals, events and notes; goals also require `period`, events require `start_at`, and projects require `name`.
+Create requires `title` for tasks, goals, events, notes, plans, and expenses; goals also require `period`, events require `start_at`, and projects and habits require `name`. Health logs require `metric` and `logged_at`; medicine records require `medicine_name`; study sessions require `subject` and `started_at`; distractions require `app_name` and `started_at`. Expenses require a positive `amount` and `spent_at`; an optional currency code must be three characters long. Habit logs require a matching `habit_id` and non-empty `completed_at`.
 
 Example:
 
@@ -44,6 +62,6 @@ Content-Type: application/json
 
 ## Legacy API coverage still to port
 
-The previous FastAPI service also exposes reminders, task subtasks, goal activities/progress, plans, timeline and analytics, expenses, medicine and health logs, habits and logs, study/focus/reading sessions, screen-time and browser activity, devices, sync, AI, roadmaps, check-ins, routines, search, import/export, audit, exams, and exam topics. Those endpoints are not implemented in Java yet. The Flutter UI still contains workflows that call them, so those workflows are not ready against the Spring service.
+The previous FastAPI service also exposes reminders, task subtasks, goal activities/progress, plans, timeline and analytics, medicine and health logs, study/focus/reading sessions, screen-time and browser activity, devices, sync, AI, roadmaps, check-ins, routines, search, import/export, audit, exams, and exam topics. Those endpoints are not implemented in Java yet. The Flutter UI still contains workflows that call them, so those workflows are not ready against the Spring service.
 
 The browser extension also depends on profile-token endpoints that are not part of the current Java contract. Do not pair it against the Java service until that API is ported.
