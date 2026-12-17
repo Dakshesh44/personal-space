@@ -56,7 +56,9 @@ class _ShoppingPageState extends State<ShoppingPage> {
   void _onDataChanged() => _refresh();
   void _refresh() {
     final items = widget.client.list('shopping_items');
-    setState(() => _items = items);
+    setState(() {
+      _items = items;
+    });
   }
 
   Future<void> _editItem([Map<String, dynamic>? item]) async {
