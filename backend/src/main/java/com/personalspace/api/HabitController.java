@@ -48,21 +48,23 @@ public class HabitController {
     @GetMapping("/{habitId}/streak")
     public Map<String, Object> streak(@PathVariable String habitId) {
         requireHabit(habitId);
+        String cadence = jdbc.queryForObject(
+                "SELECT cadence FROM habits WHERE id = ?", String.class, habitId);
         Set<LocalDate> days = new HashSet<>();
+        Set<LocalDate> failedDays = new HashSet<>();
         for (Map<String, Object> row : jdbc.queryForList(
                 "SELECT completed_at, note FROM habit_logs WHERE habit_id = ? ORDER BY completed_at DESC",
                 habitId)) {
             String note = Objects.toString(row.get("note"), "");
-            if (note.startsWith("__FAILED__:")) continue;
             LocalDate day = dateOf(row.get("completed_at"));
-            if (day != null) days.add(day);
+            if (day == null || !HabitStreakCalculator.isScheduled(day, cadence)) continue;
+            if (note.startsWith("__FAILED__:")) failedDays.add(day);
+            else days.add(day);
         }
 
-        int longest = longestStreak(days);
         LocalDate today = LocalDate.now();
-        LocalDate start = days.contains(today) ? today : today.minusDays(1);
-        int current = 0;
-        while (days.contains(start.minusDays(current))) current++;
+        int longest = HabitStreakCalculator.longestStreak(days, cadence);
+        int current = HabitStreakCalculator.currentStreak(days, failedDays, today, cadence);
         return Map.of(
                 "habit_id", habitId,
                 "current_streak", current,
@@ -74,19 +76,6 @@ public class HabitController {
         if (jdbc.queryForList("SELECT id FROM habits WHERE id = ?", habitId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Habit not found");
         }
-    }
-
-    private int longestStreak(Set<LocalDate> days) {
-        int longest = 0;
-        int current = 0;
-        LocalDate previous = null;
-        for (LocalDate day : days.stream().sorted().toList()) {
-            if (previous != null && day.equals(previous.plusDays(1))) current++;
-            else current = 1;
-            longest = Math.max(longest, current);
-            previous = day;
-        }
-        return longest;
     }
 
     private LocalDate dateOf(Object value) {

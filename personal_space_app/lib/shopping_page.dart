@@ -151,7 +151,7 @@ class _ShoppingPageState extends State<ShoppingPage> {
             children: [
               SectionHeader(
                 title: 'Shopping list',
-                subtitle: 'Keep groceries and everyday essentials in one quick checklist.',
+                subtitle: 'Keep the things you need here.',
                 action: FilledButton.icon(
                   onPressed: () => _editItem(),
                   icon: const Icon(Icons.add_rounded),

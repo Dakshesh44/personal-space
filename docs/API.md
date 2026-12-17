@@ -50,6 +50,8 @@ Create and update field allowlists:
 
 Create requires `title` for tasks, goals, events, notes, plans, and expenses; goals also require `period`, events require `start_at`, and projects and habits require `name`. Health logs require `metric` and `logged_at`; medicine records require `medicine_name`; study sessions require `subject` and `started_at`; distractions require `app_name` and `started_at`. Expenses require a positive `amount` and `spent_at`; an optional currency code must be three characters long. Habit logs require a matching `habit_id` and non-empty `completed_at`.
 
+Habits support `daily`, `weekdays`, and `weekends` cadence. Streaks count only the days that match the habit's cadence.
+
 Example:
 
 ```http

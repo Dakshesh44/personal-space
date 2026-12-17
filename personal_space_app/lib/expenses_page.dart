@@ -130,6 +130,11 @@ class _ExpensesPageState extends State<ExpensesPage> {
         if (!snapshot.hasData) return const PageLoadingState();
 
         final all = snapshot.data!;
+        final now = DateTime.now();
+        final daysForAverage =
+            _month.year == now.year && _month.month == now.month
+            ? now.day
+            : DateTime(_month.year, _month.month + 1, 0).day;
         final monthEntries = all.where((entry) {
           final date = DateTime.tryParse('${entry['spent_at'] ?? ''}')
               ?.toLocal();
@@ -155,7 +160,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
             children: [
               SectionHeader(
                 title: 'Expenses',
-                subtitle: 'Keep everyday spending visible and organized. Your entries stay in your Personal Space database.',
+                subtitle: 'Keep track of what you spend each month.',
                 action: FilledButton.icon(
                   onPressed: () => _editExpense(),
                   icon: const Icon(Icons.add_rounded),
@@ -243,16 +248,14 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 runSpacing: 12,
                 children: [
                   _ExpenseMetric(
-                    label: 'Transactions',
+                    label: 'Entries',
                     value: '${monthEntries.length}',
                     icon: Icons.receipt_long_outlined,
                     color: appCyan,
                   ),
                   _ExpenseMetric(
                     label: 'Average per day',
-                    value: _formatMoney(
-                      total / DateTime(_month.year, _month.month + 1, 0).day,
-                    ),
+                    value: _formatMoney(total / daysForAverage),
                     icon: Icons.today_outlined,
                     color: appAmber,
                   ),
@@ -266,7 +269,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
               ),
               const SizedBox(height: 24),
               SectionHeader(
-                title: 'Transactions',
+                title: 'Expenses this month',
                 subtitle:
                     '${monthEntries.length} entries in ${_monthNames[_month.month - 1]}',
               ),
@@ -275,7 +278,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                   child: EmptyState(
                     icon: Icons.receipt_long_outlined,
                     title: 'No expenses yet',
-                    message: 'Add your first purchase to start a simple spending history.',
+                    message: 'Nothing here yet. Add an expense to get started.',
                   ),
                 )
               else
@@ -442,7 +445,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
 
   String? _validateAmount(String? value) {
     final amount = double.tryParse((value ?? '').trim().replaceAll(',', ''));
-    return amount == null || amount <= 0
+    return amount == null || !amount.isFinite || amount <= 0
         ? 'Enter an amount greater than zero'
         : null;
   }

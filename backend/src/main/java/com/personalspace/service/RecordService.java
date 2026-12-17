@@ -107,7 +107,9 @@ public class RecordService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status must be scheduled, taken, or missed");
         if (name.equals("expenses")) {
             Object amount = body.get("amount");
-            if (create && (!(amount instanceof Number number) || number.doubleValue() <= 0))
+            boolean validAmount = amount instanceof Number number &&
+                    Double.isFinite(number.doubleValue()) && number.doubleValue() > 0;
+            if (create && !validAmount)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "amount must be greater than zero");
             if (create && (!(body.get("spent_at") instanceof String spentAt) || spentAt.isBlank()))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "spent_at is required");
