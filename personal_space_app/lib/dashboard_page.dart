@@ -125,12 +125,12 @@ class _DashboardPageState extends State<DashboardPage> {
       widget.client.list('tasks'),
       widget.client.list('goals'),
       widget.client.list('events'),
-      widget.client.list('plans'),
+      _loadOptionalList('plans'),
       widget.client.list('notes'),
-      widget.client.list('study'),
+      _loadOptionalList('study'),
       widget.client.list('habits'),
-      widget.client.list('exams'),
-      widget.client.list('health-logs'),
+      _loadOptionalList('exams'),
+      _loadOptionalList('health-logs'),
     ]);
     final tasks = records[0];
     final goals = records[1];
@@ -188,6 +188,15 @@ class _DashboardPageState extends State<DashboardPage> {
       exams: examsWithTopics,
       healthLogs: healthLogs,
     );
+  }
+
+  Future<List<Map<String, dynamic>>> _loadOptionalList(String resource) async {
+    try {
+      return await widget.client.list(resource);
+    } on BackendException catch (error) {
+      if (error.statusCode == 404) return [];
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> _loadHabitStreak(
@@ -2166,7 +2175,7 @@ class _QuickAddDialogState extends State<_QuickAddDialog> {
           'period': 'weekly',
         });
       } else if (type == 'health') {
-        await widget.client.create('health', {
+        await widget.client.create('health-logs', {
           'logged_at': DateTime.now().toUtc().toIso8601String(),
           'metric': title,
         });

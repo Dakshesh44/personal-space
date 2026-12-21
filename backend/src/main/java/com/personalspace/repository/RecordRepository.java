@@ -11,5 +11,6 @@ public interface RecordRepository {
     void update(String table, String id, List<String> columns, List<Object> values);
     void softDeleteEvent(String id);
     void archiveProject(String id);
+    void deleteHabit(String id);
     void delete(String table, String id);
 }

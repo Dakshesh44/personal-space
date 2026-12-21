@@ -41,6 +41,18 @@ class RecordServiceTest {
         assertEquals(0, repository.calls);
     }
 
+    @Test
+    void rejectsNonFiniteExpenseAmounts() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.create("expenses", Map.of(
+                        "title", "Invalid",
+                        "amount", Double.NaN,
+                        "spent_at", "2026-01-01")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals(0, repository.calls);
+    }
+
     private static final class InMemoryRecordRepository implements RecordRepository {
         private final Map<String, Map<String, Object>> rows = new HashMap<>();
         private String lastTable;
@@ -67,6 +79,7 @@ class RecordServiceTest {
         @Override public void update(String table, String id, List<String> columns, List<Object> values) { calls++; }
         @Override public void softDeleteEvent(String id) { calls++; }
         @Override public void archiveProject(String id) { calls++; }
+        @Override public void deleteHabit(String id) { calls++; }
         @Override public void delete(String table, String id) { calls++; rows.remove(id); }
     }
 }

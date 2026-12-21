@@ -430,7 +430,7 @@ std::filesystem::path FindBackendDirectory() {
                        .parent_path();
   for (int level = 0; level < 12 && !directory.empty(); ++level) {
     const auto backend = directory / L"backend";
-    if (PathExists(backend / L"target" / L"personal-space-api.jar")) {
+    if (PathExists(backend / L"target" / L"personal-space-api-v2.jar")) {
       return backend;
     }
     const auto parent = directory.parent_path();
@@ -491,7 +491,7 @@ flutter::EncodableValue StartBackend(const std::string& api_key) {
     return flutter::EncodableValue(flutter::EncodableMap{
         {flutter::EncodableValue("error"),
          flutter::EncodableValue(
-             "Could not find backend/target/personal-space-api.jar. Build the "
+             "Could not find backend/target/personal-space-api-v2.jar. Build the "
              "Spring Boot backend with Maven, or start the API manually.")}});
   }
   std::wstring wide_api_key;
@@ -507,7 +507,7 @@ flutter::EncodableValue StartBackend(const std::string& api_key) {
         {flutter::EncodableValue("error"),
          flutter::EncodableValue("Java 21 or newer is required to start the backend. Install a JDK/JRE and try again.")}});
   }
-  const auto jar = backend / L"target" / L"personal-space-api.jar";
+  const auto jar = backend / L"target" / L"personal-space-api-v2.jar";
   std::wstring command = L"\"" + java + L"\" -jar \"" + jar.wstring() + L"\"";
   auto environment = MakeBackendEnvironment(wide_api_key);
   std::fill(wide_api_key.begin(), wide_api_key.end(), L'\0');

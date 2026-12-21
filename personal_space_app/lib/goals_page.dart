@@ -165,7 +165,12 @@ class _GoalsPageState extends State<GoalsPage> {
             .where((goal) => goal['status'] != 'active')
             .toList();
         final activeHabits = habits
-            .where((habit) => habit['active'] == true)
+            .where(
+              (habit) =>
+                  habit['active'] == true ||
+                  habit['active'] == 1 ||
+                  habit['active'] == '1',
+            )
             .toList();
 
         return PageBody(
@@ -238,12 +243,17 @@ class _GoalsPageState extends State<GoalsPage> {
                             final desiredColumns = count <= 1
                                 ? 1
                                 : count <= 4
-                                    ? 2
-                                    : 3;
-                            final columns = desiredColumns.clamp(
-                              1,
-                              (constraints.maxWidth / 250).floor().clamp(1, 3),
-                            ).toInt();
+                                ? 2
+                                : 3;
+                            final columns = desiredColumns
+                                .clamp(
+                                  1,
+                                  (constraints.maxWidth / 250).floor().clamp(
+                                    1,
+                                    3,
+                                  ),
+                                )
+                                .toInt();
                             return GridView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
@@ -477,10 +487,7 @@ class _HabitCardState extends State<_HabitCard> {
       await widget.client.logHabit('${widget.habit['id']}', note: note);
       widget.onDataChanged();
       if (mounted) {
-        showAppMessage(
-          context,
-          achieved ? 'Habit marked achieved.' : 'Miss recorded.',
-        );
+        showAppMessage(context, achieved ? 'Checked off.' : 'Miss saved.');
       }
     } catch (e) {
       if (mounted) showAppMessage(context, '$e', isError: true);
@@ -516,9 +523,7 @@ class _HabitCardState extends State<_HabitCard> {
             height: 440,
             child: ListView(
               children: [
-                Text(
-                  'Tracking from ${formatDate(first.toIso8601String())} to ${formatDate(DateTime.now().toIso8601String())}',
-                ),
+                Text('Since ${formatDate(first.toIso8601String())}'),
                 const SizedBox(height: 12),
                 if (logs.isEmpty) const Text('No daily logs yet.'),
                 for (final log in logs) ...[
@@ -534,8 +539,8 @@ class _HabitCardState extends State<_HabitCard> {
                     ),
                     title: Text(
                       '${log['note'] ?? ''}'.startsWith('__FAILED__:')
-                          ? 'Failed'
-                          : 'Achieved',
+                          ? 'Missed'
+                          : 'Done',
                     ),
                     subtitle: Text(
                       '${formatDate(log['completed_at'])}${'${log['note'] ?? ''}'.startsWith('__FAILED__:') ? ' · ${'${log['note']}'.replaceFirst('__FAILED__:', '').trim()}' : ''}',

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 import 'analytics_page.dart';
 import 'app_data.dart';
@@ -21,6 +22,8 @@ import 'startup_page.dart';
 import 'tasks_page.dart';
 import 'exams_page.dart';
 import 'health_page.dart';
+import 'expenses_page.dart';
+import 'shopping_page.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -209,6 +212,9 @@ class _AppRootState extends State<_AppRoot> {
   String _savedKey = '';
   bool _aiEnabled = false;
   String _aiModel = 'qwen3:4b';
+  String _aiProvider = 'ollama';
+  String _groqKey = '';
+  String _groqModel = 'openai/gpt-oss-120b';
   String _ollamaUrl = 'http://127.0.0.1:11434';
   String? _connectionError;
   bool _loading = true;
@@ -233,6 +239,11 @@ class _AppRootState extends State<_AppRoot> {
       final ai = await _readSavedSetting('ai_enabled');
       final model = await _readSavedSetting('ai_model');
       final ollama = await _readSavedSetting('ollama_url');
+      _aiProvider = await _readSavedSetting('ai_provider') == 'groq'
+          ? 'groq'
+          : 'ollama';
+      _groqKey = await _readSavedSetting('groq_api_key') ?? '';
+      _groqModel = await _readSavedSetting('groq_model') ?? _groqModel;
       _savedUrl = url?.isNotEmpty == true ? url! : _savedUrl;
       _savedKey = key ?? '';
       _aiEnabled = ai == 'true';
@@ -293,6 +304,10 @@ class _AppRootState extends State<_AppRoot> {
     await _storage.write('ai_enabled', aiEnabled ? 'true' : 'false');
     await _storage.write('ollama_url', ollamaUrl.trim());
     await _storage.write('ai_model', aiModel.trim());
+    final provider = await _readSavedSetting('ai_provider') ?? 'ollama';
+    final groqKey = await _readSavedSetting('groq_api_key') ?? '';
+    final groqModel =
+        await _readSavedSetting('groq_model') ?? 'openai/gpt-oss-120b';
     if (mounted) {
       setState(() {
         _savedUrl = normalizedUrl;
@@ -300,6 +315,9 @@ class _AppRootState extends State<_AppRoot> {
         _aiEnabled = aiEnabled;
         _ollamaUrl = ollamaUrl.trim();
         _aiModel = aiModel.trim();
+        _aiProvider = provider;
+        _groqKey = groqKey;
+        _groqModel = groqModel;
         _connectionError = null;
         _client = client;
         _servicesReady = false;
@@ -323,7 +341,7 @@ class _AppRootState extends State<_AppRoot> {
       client: client,
       apiKey: _savedKey,
       controller: LocalServiceController(_storage),
-      aiEnabled: _aiEnabled,
+      aiEnabled: _aiEnabled && _aiProvider == 'ollama',
       onStatusChanged: (service, status) {
         if (mounted) setState(() => _serviceStatuses[service] = status);
       },
@@ -382,10 +400,26 @@ class _AppRootState extends State<_AppRoot> {
       );
     }
     return _AppShell(
-      key: ValueKey('${client.baseUrl}:${client.apiKey.hashCode}'),
+      key: ValueKey(
+        Object.hashAll([
+          client.baseUrl,
+          client.apiKey,
+          _aiEnabled,
+          _aiProvider,
+          _aiModel,
+          _groqModel,
+          _groqKey,
+          _ollamaUrl,
+        ]),
+      ),
       client: client,
       backendUrl: _savedUrl,
       aiEnabled: _aiEnabled,
+      ollamaUrl: _ollamaUrl,
+      aiModel: _aiModel,
+      aiProvider: _aiProvider,
+      groqKey: _groqKey,
+      groqModel: _groqModel,
       reminderWakeup: widget.reminderWakeup,
       onSettings: _showConnectionSetup,
       onDisconnect: () async {
@@ -407,6 +441,11 @@ class _AppShell extends StatefulWidget {
     required this.client,
     required this.backendUrl,
     required this.aiEnabled,
+    required this.ollamaUrl,
+    required this.aiModel,
+    required this.aiProvider,
+    required this.groqKey,
+    required this.groqModel,
     required this.reminderWakeup,
     required this.onSettings,
     required this.onDisconnect,
@@ -416,6 +455,11 @@ class _AppShell extends StatefulWidget {
   final BackendClient client;
   final String backendUrl;
   final bool aiEnabled;
+  final String ollamaUrl;
+  final String aiModel;
+  final String aiProvider;
+  final String groqKey;
+  final String groqModel;
   final bool reminderWakeup;
   final VoidCallback onSettings;
   final VoidCallback onDisconnect;
@@ -498,10 +542,24 @@ class _AppShellState extends State<_AppShell> {
     AssistantPage(
       client: widget.client,
       aiEnabled: widget.aiEnabled,
+      ollamaUrl: widget.ollamaUrl,
+      aiModel: widget.aiProvider == 'groq' ? widget.groqModel : widget.aiModel,
+      aiProvider: widget.aiProvider,
+      groqKey: widget.groqKey,
       onDataChanged: _appData.recordChange,
       onConfigureAI: widget.onSettings,
     ),
     AnalyticsPage(client: widget.client, dataRevision: _appData.revision),
+    ExpensesPage(
+      client: widget.client,
+      dataRevision: _appData.revision,
+      onDataChanged: _appData.recordChange,
+    ),
+    ShoppingPage(
+      client: widget.client,
+      dataRevision: _appData.revision,
+      onDataChanged: _appData.recordChange,
+    ),
   ];
 
   static const _destinations = [
@@ -555,6 +613,16 @@ class _AppShellState extends State<_AppShell> {
       selectedIcon: Icon(Icons.query_stats_rounded),
       label: Text('Analytics'),
     ),
+    NavigationRailDestination(
+      icon: Icon(Icons.account_balance_wallet_outlined),
+      selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+      label: Text('Expenses'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(Icons.shopping_cart_outlined),
+      selectedIcon: Icon(Icons.shopping_cart_rounded),
+      label: Text('Shopping'),
+    ),
   ];
 
   static const _pageTitles = [
@@ -568,6 +636,8 @@ class _AppShellState extends State<_AppShell> {
     'Calendar',
     'AI Space',
     'Analytics',
+    'Expenses',
+    'Shopping list',
   ];
 
   @override
@@ -664,6 +734,17 @@ class _AppShellState extends State<_AppShell> {
     await file.writeAsString(jsonEncode(_notifiedMedicineSchedules));
   }
 
+  Future<List<Map<String, dynamic>>> _loadOptionalRecords(
+    String resource,
+  ) async {
+    try {
+      return await widget.client.list(resource);
+    } on BackendException catch (error) {
+      if (error.statusCode == 404) return [];
+      rethrow;
+    }
+  }
+
   Future<void> _checkDueReminders() async {
     if (_checkingNotifications || !mounted) return;
     _checkingNotifications = true;
@@ -672,8 +753,8 @@ class _AppShellState extends State<_AppShell> {
       await _loadMedicineNotificationState();
       await _checkDailyReviewNotification();
       final results = await Future.wait([
-        widget.client.list('reminders'),
-        widget.client.list('medicine'),
+        _loadOptionalRecords('reminders'),
+        _loadOptionalRecords('medicine'),
         widget.client.list('tasks'),
       ]);
       final reminders = results[0];
@@ -1147,7 +1228,7 @@ class _AppShellState extends State<_AppShell> {
                   4,
                   7,
                 ], expanded),
-                _navigationSection('PERSONAL', const [5, 6], expanded),
+                _navigationSection('PERSONAL', const [5, 6, 10, 11], expanded),
                 _navigationSection('INTELLIGENCE', const [8, 9], expanded),
               ],
             ),
@@ -1272,8 +1353,11 @@ class _AppShellState extends State<_AppShell> {
               _openNavigation,
           const SingleActivator(LogicalKeyboardKey.keyF, control: true):
               _openSearch,
-          const SingleActivator(LogicalKeyboardKey.keyN, control: true, shift: true):
-              _quickCaptureTask,
+          const SingleActivator(
+            LogicalKeyboardKey.keyN,
+            control: true,
+            shift: true,
+          ): _quickCaptureTask,
           const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
               _adjustZoom(0.1),
           const SingleActivator(LogicalKeyboardKey.minus, control: true): () =>
@@ -1759,6 +1843,35 @@ class _ConnectionFormState extends State<_ConnectionForm> {
 
   bool _working = false;
   bool _obscureKey = true;
+  String _provider = 'ollama';
+  final _groqKey = TextEditingController();
+  final _groqModel = TextEditingController(text: 'openai/gpt-oss-120b');
+  bool _providerLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProvider();
+  }
+
+  Future<void> _loadProvider() async {
+    try {
+      final storage = CredentialStore();
+      final provider = await storage.read('ai_provider');
+      final key = await storage.read('groq_api_key');
+      final model = await storage.read('groq_model');
+      if (!mounted) return;
+      setState(() {
+        _provider = provider == 'groq' ? 'groq' : 'ollama';
+        _groqKey.text = key ?? '';
+        if (model != null && model.isNotEmpty) _groqModel.text = model;
+        _providerLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _providerLoaded = true);
+    }
+  }
+
   String? _error;
 
   @override
@@ -1767,6 +1880,8 @@ class _ConnectionFormState extends State<_ConnectionForm> {
     _key.dispose();
     _ollamaUrl.dispose();
     _aiModel.dispose();
+    _groqKey.dispose();
+    _groqModel.dispose();
     super.dispose();
   }
 
@@ -1783,7 +1898,30 @@ class _ConnectionFormState extends State<_ConnectionForm> {
       );
       await client.health();
 
-      if (_aiEnabled) {
+      if (_aiEnabled && _provider == 'groq') {
+        final response = await http
+            .get(
+              Uri.parse('https://api.groq.com/openai/v1/models'),
+              headers: {'Authorization': 'Bearer ${_groqKey.text.trim()}'},
+            )
+            .timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) {
+          throw Exception(
+            'Groq returned HTTP ${response.statusCode}. Check your API key.',
+          );
+        }
+        final data = jsonDecode(response.body);
+        final models = data is Map ? data['data'] : null;
+        if (models is! List ||
+            !models.any(
+              (item) => item is Map && item['id'] == _groqModel.text.trim(),
+            )) {
+          throw Exception(
+            'The selected Groq model is unavailable to this key.',
+          );
+        }
+      }
+      if (_aiEnabled && _provider == 'ollama') {
         final uri = Uri.parse(_ollamaUrl.text.trim());
         // Quick basic check using http for ollama tags
         // In reality, this relies on backend/ServiceStartup to check if we don't have direct http pkg here.
@@ -1808,6 +1946,12 @@ class _ConnectionFormState extends State<_ConnectionForm> {
       _error = null;
     });
     try {
+      final storage = CredentialStore();
+      await storage.write('ai_provider', _provider);
+      if (_provider == 'groq') {
+        await storage.write('groq_api_key', _groqKey.text.trim());
+        await storage.write('groq_model', _groqModel.text.trim());
+      }
       final client = await widget.onConnect(
         _url.text,
         _key.text,
@@ -1891,7 +2035,7 @@ class _ConnectionFormState extends State<_ConnectionForm> {
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
-                  'Enable Local AI Features (Ollama)',
+                  'Enable AI features',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -1900,39 +2044,85 @@ class _ConnectionFormState extends State<_ConnectionForm> {
 
           if (_aiEnabled) ...[
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    controller: _ollamaUrl,
-                    enabled: !_working,
-                    decoration: const InputDecoration(
-                      labelText: 'Ollama Instance URL',
-                      hintText: 'http://127.0.0.1:11434',
-                    ),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Required'
-                        : null,
-                  ),
+            DropdownButtonFormField<String>(
+              key: ValueKey(_provider),
+              initialValue: _provider,
+              decoration: const InputDecoration(labelText: 'AI provider'),
+              items: const [
+                DropdownMenuItem(
+                  value: 'ollama',
+                  child: Text('Ollama (local)'),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: TextFormField(
-                    controller: _aiModel,
-                    enabled: !_working,
-                    decoration: const InputDecoration(
-                      labelText: 'Model Name',
-                      hintText: 'qwen2.5:3b',
-                    ),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Required'
-                        : null,
-                  ),
-                ),
+                DropdownMenuItem(value: 'groq', child: Text('GroqCloud')),
               ],
+              onChanged: !_providerLoaded || _working
+                  ? null
+                  : (value) {
+                      if (value != null) setState(() => _provider = value);
+                    },
             ),
+            if (_provider == 'groq') ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _groqKey,
+                enabled: !_working,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Groq API key'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter a Groq API key'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _groqModel,
+                enabled: !_working,
+                decoration: const InputDecoration(labelText: 'Groq model'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter a model'
+                    : null,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Groq sends your messages and relevant record titles, dates and statuses to its cloud service. Health and expense records are excluded.',
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextFormField(
+                      controller: _ollamaUrl,
+                      enabled: !_working,
+                      decoration: const InputDecoration(
+                        labelText: 'Ollama Instance URL',
+                        hintText: 'http://127.0.0.1:11434',
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Required'
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: TextFormField(
+                      controller: _aiModel,
+                      enabled: !_working,
+                      decoration: const InputDecoration(
+                        labelText: 'Model Name',
+                        hintText: 'qwen2.5:3b',
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Required'
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
 
           const SizedBox(height: 24),
@@ -1967,7 +2157,7 @@ class _ConnectionFormState extends State<_ConnectionForm> {
                 const SizedBox(width: 8),
               ],
               FilledButton.icon(
-                onPressed: _working ? null : _submit,
+                onPressed: _working || !_providerLoaded ? null : _submit,
                 icon: _working
                     ? const SizedBox(
                         width: 16,

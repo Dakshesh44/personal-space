@@ -712,7 +712,10 @@ class _SchedulePageState extends State<SchedulePage> {
     );
     if (record == null) return;
     try {
-      await widget.client.create('health', record);
+      await widget.client.create('health-logs', {
+        ...record,
+        'logged_at': DateTime.now().toUtc().toIso8601String(),
+      });
       widget.onDataChanged();
       if (mounted) showAppMessage(context, 'Health log added.');
     } on Exception catch (error) {

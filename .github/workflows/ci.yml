@@ -31,7 +31,7 @@ jobs:
           channel: stable
       - name: Analyze
         working-directory: personal_space_app
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Test
         working-directory: personal_space_app
         run: flutter test

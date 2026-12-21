@@ -1,6 +1,6 @@
 # Personal Space
 
-Personal Space is a local-first Windows organizer with a Flutter desktop client, a Spring Boot API, and SQLite storage. The API is designed to bind to loopback and requires an `X-API-Key` on data routes.
+Personal Space is a Windows app for keeping tasks, goals, events, notes, and projects in one place. It uses Flutter for the desktop app, Spring Boot for the API, and SQLite to keep your data on your computer. The API only listens on your PC and needs an `X-API-Key` for data requests.
 
 ## Stack
 
@@ -31,7 +31,16 @@ For container deployment, set `PERSONAL_SPACE_LOCAL_API_KEY` in the environment 
 
 ## API and persistence
 
-The current Java API implements health/readiness and CRUD for tasks, goals, events, notes, and projects. Request and response fields use `snake_case`. See [API documentation](docs/API.md) and the checked-in [OpenAPI contract](docs/openapi.yaml).
+The Java API handles tasks, goals, events, notes, projects, expenses, shopping items, habits, health and medicine records, plans, study sessions, and app-use logs. It also tracks habit streaks and study activity. Request and response fields use `snake_case`. See the [API guide](docs/API.md) and [OpenAPI file](docs/openapi.yaml).
+
+## Day-to-day tools
+
+- **Expenses:** add what you spend and see the monthly total and top category.
+- **Shopping list:** add items, include a quantity, and check them off when you buy them.
+- **Habits:** add a habit, check in, and see your streak in Goals.
+- **Health and study:** save health or medicine notes and see your study activity.
+
+Your data stays in the local database. Expense totals only include what you enter here; the app doesn't connect to your bank.
 
 The migration creates or reuses the core SQLite tables with Flyway. Existing Python-era tables and data are kept in place; Flyway baselines a non-empty database instead of replacing it. This is not yet a complete schema or data migration for all legacy features. See [database schema and migration status](docs/DATA_MODEL.md).
 
@@ -60,4 +69,4 @@ The Spring Boot test suite covers authentication, health response shape, and res
 
 ## Migration status
 
-This repository is in the middle of the Python-to-Java backend migration. The former FastAPI implementation remains under `legacy/python-backend` as a behavior reference while the Spring API is brought to feature parity. The Flutter app is configured to launch the Java service when its jar is built, but workflows that rely on unported AI, analytics, reminders, screen-time, study, sync, roadmap, exam, or browser-activity endpoints are not yet complete on Java. A local Git repository is initialized; its GitHub remote is pending the target owner, visibility, and GitHub authentication.
+We're moving the backend from Python to Java. The old FastAPI code stays in `legacy/python-backend` for reference. AI, reminders, screen-time, sync, roadmaps, exams, and browser activity still need to be moved over. This GitHub repo is private; leave it private.

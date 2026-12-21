@@ -147,8 +147,10 @@ class _HealthPageState extends State<HealthPage> {
     // created_at values are written in UTC, so interpret a returned naive
     // timestamp as UTC before converting it for display. Scheduled doses are
     // entered as local wall-clock times and should remain local.
-    final hasTimezone = RegExp(r'(?:Z|[+-]\d{2}:\d{2})$', caseSensitive: false)
-        .hasMatch(raw);
+    final hasTimezone = RegExp(
+      r'(?:Z|[+-]\d{2}:\d{2})$',
+      caseSensitive: false,
+    ).hasMatch(raw);
     if (hasTimezone) return parsed.toLocal();
     if (timestampField == 'scheduled_at') return parsed;
     return DateTime.utc(
@@ -176,7 +178,8 @@ class _HealthPageState extends State<HealthPage> {
           'metric': medicine['medicine_name'],
           'value': medicine['dose'],
           'unit': '',
-          'logged_at': _medicineLogDate(medicine)?.toIso8601String() ??
+          'logged_at':
+              _medicineLogDate(medicine)?.toIso8601String() ??
               medicine['taken_at'] ??
               medicine['scheduled_at'] ??
               medicine['created_at'],
@@ -1044,8 +1047,7 @@ class _HealthCard extends StatelessWidget {
 }
 
 class _HealthLogDialog extends StatefulWidget {
-  const _HealthLogDialog({this.initialPreset = 'custom'});
-  final String initialPreset;
+  const _HealthLogDialog();
   @override
   State<_HealthLogDialog> createState() => _HealthLogDialogState();
 }
@@ -1058,7 +1060,7 @@ class _HealthLogDialogState extends State<_HealthLogDialog> {
   final _notes = TextEditingController();
   DateTime _loggedAt = DateTime.now();
 
-  late String _preset = widget.initialPreset;
+  late String _preset = 'custom';
 
   @override
   void initState() {
