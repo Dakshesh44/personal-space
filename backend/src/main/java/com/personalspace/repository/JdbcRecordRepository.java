@@ -10,16 +10,25 @@ public class JdbcRecordRepository implements RecordRepository {
     private final JdbcTemplate jdbc;
     public JdbcRecordRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    private Map<String, Object> normalize(Map<String, Object> row) {
+        for (String key : Set.of("active", "enabled", "difficult", "revision_needed", "deleted")) {
+            Object value = row.get(key);
+            if (value instanceof Number number) row.put(key, number.intValue() != 0);
+        }
+        return row;
+    }
+
     @Override
     public List<Map<String, Object>> list(String table, String filter, String order, int limit) {
         String where = filter == null ? "" : " WHERE " + filter;
-        return jdbc.queryForList("SELECT * FROM " + table + where + " ORDER BY " + order + " LIMIT ?", limit);
+        return jdbc.queryForList("SELECT * FROM " + table + where + " ORDER BY " + order + " LIMIT ?", limit)
+                .stream().map(this::normalize).toList();
     }
 
     @Override
     public Optional<Map<String, Object>> find(String table, String id, String filter) {
         String where = filter == null ? "" : " AND " + filter;
-        return jdbc.queryForList("SELECT * FROM " + table + " WHERE id = ?" + where, id).stream().findFirst();
+        return jdbc.queryForList("SELECT * FROM " + table + " WHERE id = ?" + where, id).stream().map(this::normalize).findFirst();
     }
 
     @Override

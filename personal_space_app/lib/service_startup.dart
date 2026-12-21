@@ -125,6 +125,9 @@ class ServiceStartup {
   }
 
   String _backendMessage(Exception error) {
+    if (error is BackendException && error.statusCode == 409) {
+      return error.message;
+    }
     if (error is BackendException && error.statusCode == 401) {
       return 'The API key was rejected. Update the saved key to match '
           'PERSONAL_SPACE_LOCAL_API_KEY.';
@@ -188,7 +191,14 @@ class LocalServiceController {
   final CredentialStore credentials;
 
   Future<void> checkBackend(BackendClient client) async {
-    await client.health();
+    final health = await client.health();
+    if (health['api_revision'] != '2') {
+      throw const BackendException(
+        'An older Personal Space backend is running. Close the older backend '
+        'and reopen Personal Space to start the updated version.',
+        statusCode: 409,
+      );
+    }
   }
 
   Future<void> checkDatabase(BackendClient client) async {

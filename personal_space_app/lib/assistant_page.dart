@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'app_widgets.dart';
+import 'local_assistant.dart';
 import 'backend_client.dart';
 
 class AssistantPage extends StatefulWidget {
   const AssistantPage({
     required this.client,
     this.aiEnabled = true,
+    this.ollamaUrl = 'http://127.0.0.1:11434',
+    this.aiModel = 'qwen3:4b',
+    this.aiProvider = 'ollama',
+    this.groqKey = '',
+    this.transport,
     required this.onDataChanged,
     this.onConfigureAI,
     super.key,
@@ -14,6 +21,11 @@ class AssistantPage extends StatefulWidget {
 
   final BackendClient client;
   final bool aiEnabled;
+  final String ollamaUrl;
+  final String aiModel;
+  final String aiProvider;
+  final String groqKey;
+  final http.Client? transport;
   final VoidCallback onDataChanged;
   final VoidCallback? onConfigureAI;
 
@@ -26,7 +38,6 @@ class _AssistantPageState extends State<AssistantPage> {
   final _scrollController = ScrollController();
   final List<_ChatMessage> _messages = [];
   bool _working = false;
-  final String _sessionId = 'desktop-${DateTime.now().microsecondsSinceEpoch}';
 
   @override
   void dispose() {
@@ -44,94 +55,90 @@ class _AssistantPageState extends State<AssistantPage> {
       _messages.add(_ChatMessage(question, fromAssistant: false));
     });
     try {
-      Map<String, dynamic> result;
-      try {
-        result = await widget.client.orchestrateAI(
-          message: question,
-          sessionId: _sessionId,
-          pageContext: 'AI Space',
+      final assistant = LocalAssistant(
+        backend: widget.client,
+        ollamaUrl: widget.ollamaUrl,
+        model: widget.aiModel,
+        provider: widget.aiProvider,
+        groqKey: widget.groqKey,
+        transport: widget.transport,
+      );
+      final result = await assistant.ask(
+        question,
+        history: _messages
+            .take(_messages.length - 1)
+            .map(
+              (message) => {
+                'role': message.fromAssistant ? 'assistant' : 'user',
+                'content': message.text,
+              },
+            )
+            .toList(),
+      );
+      if (mounted && result['resolved_model'] != widget.aiModel) {
+        setState(
+          () => _messages.add(
+            _ChatMessage(
+              'Using installed model ${result['resolved_model']} because ${widget.aiModel} is unavailable.',
+              fromAssistant: true,
+            ),
+          ),
         );
-      } on BackendException {
-        result = await widget.client.interpretAI(question);
       }
-
-      final rawItems = result['items'];
-      final actions = rawItems is List
-          ? rawItems
-                .whereType<Map>()
-                .map((item) => Map<String, dynamic>.from(item))
-                .where(
-                  (item) =>
-                      item['intent'] != 'question' && item['intent'] != 'none',
-                )
-                .toList(growable: false)
-          : <Map<String, dynamic>>[];
-
+      final actions = (result['actions'] as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      if (!mounted) return;
       if (actions.isNotEmpty) {
-        final approved = await _confirmActions(actions);
+        final approved = await _confirmActions(
+          actions,
+          result['message']?.toString() ?? '',
+        );
         if (approved == true) {
-          final applied = await widget.client.applyAIActions(actions);
-          widget.onDataChanged();
-          final count = applied['saved'] ?? actions.length;
-          final verified = applied['items'] is List
-              ? (applied['items'] as List)
-                    .whereType<Map>()
-                    .map(
-                      (item) =>
-                          '${item['intent']}: ${item['title'] ?? item['activity'] ?? 'saved'}',
-                    )
-                    .join('\n')
-              : '';
-          if (mounted) {
-            setState(() {
-              _messages.add(
-                _ChatMessage(
-                  'Verified: the backend recorded $count action${count == 1 ? '' : 's'} and refreshed the relevant pages and timeline.${verified.isEmpty ? '' : '\n$verified'}',
-                  fromAssistant: true,
+          var saved = 0;
+          try {
+            for (final action in actions) {
+              await assistant.apply(action);
+              saved++;
+              widget.onDataChanged();
+            }
+          } catch (error) {
+            if (mounted) {
+              setState(
+                () => _messages.add(
+                  _ChatMessage(
+                    'Saved $saved of ${actions.length} changes. Remaining changes were not applied. $error',
+                    fromAssistant: true,
+                  ),
                 ),
               );
-            });
+            }
+            return;
+          }
+          if (mounted) {
+            setState(
+              () => _messages.add(
+                _ChatMessage(
+                  'Saved $saved change(s) and refreshed the affected pages.',
+                  fromAssistant: true,
+                ),
+              ),
+            );
           }
         } else if (mounted) {
-          setState(() {
-            _messages.add(
-              const _ChatMessage(
-                'No changes were made. You can ask me to adjust the proposal.',
-                fromAssistant: true,
-              ),
-            );
-          });
+          setState(
+            () => _messages.add(
+              const _ChatMessage('No changes were made.', fromAssistant: true),
+            ),
+          );
         }
-        return;
+      } else if (mounted) {
+        setState(
+          () => _messages.add(
+            _ChatMessage(result['message'] as String, fromAssistant: true),
+          ),
+        );
       }
-
-      final orchestratedAnswer =
-          result['message']?.toString().trim() ??
-          result['answer']?.toString().trim() ??
-          '';
-      final insightRows = result['insights'] is List
-          ? (result['insights'] as List)
-                .whereType<Map>()
-                .map((insight) => '${insight['title']}: ${insight['detail']}')
-                .join('\n')
-          : '';
-
-      if (orchestratedAnswer.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _messages.add(
-              _ChatMessage(
-                insightRows.isEmpty
-                    ? orchestratedAnswer
-                    : '$orchestratedAnswer\n\n$insightRows',
-                fromAssistant: true,
-              ),
-            );
-          });
-        }
-        return;
-      }
-      throw const BackendException('The local AI returned an empty response.');
     } on Exception catch (error) {
       if (mounted) {
         setState(() {
@@ -149,13 +156,17 @@ class _AssistantPageState extends State<AssistantPage> {
     }
   }
 
-  Future<bool?> _confirmActions(List<Map<String, dynamic>> actions) {
+  Future<bool?> _confirmActions(
+    List<Map<String, dynamic>> actions,
+    String summary,
+  ) {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Review AI changes'),
         content: SizedBox(
           width: 520,
+          height: 360,
           child: ListView(
             shrinkWrap: true,
             children: [
@@ -163,6 +174,10 @@ class _AssistantPageState extends State<AssistantPage> {
                 'Nothing is saved until you approve these proposed changes.',
                 style: TextStyle(color: appMuted),
               ),
+              if (summary.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(summary),
+              ],
               const SizedBox(height: 14),
               for (final action in actions)
                 Padding(
@@ -172,7 +187,7 @@ class _AssistantPageState extends State<AssistantPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_actionOperation(action)} ${action['intent']}',
+                          '${_actionOperation(action)} ${action['resource']}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 5),
@@ -205,30 +220,14 @@ class _AssistantPageState extends State<AssistantPage> {
       action['operation']?.toString() ?? 'create';
 
   String _actionDescription(Map<String, dynamic> action) {
-    final operation = _actionOperation(action);
-    final target = action['target_title']?.toString();
-    if (operation == 'delete') return 'Delete “${target ?? 'unknown'}”.';
-    if (operation == 'update') {
-      final changes = action['changes'];
-      return '“${target ?? 'unknown'}” → ${changes is Map ? changes.entries.map((entry) => '${entry.key}: ${entry.value}').join(', ') : 'no fields'}';
-    }
-    if (action['intent'] == 'goal_activity') {
-      return 'Record “${action['activity'] ?? action['notes'] ?? 'activity'}” toward ${action['goal_title'] ?? action['parent_goal_title'] ?? 'a goal'}${action['duration_minutes'] == null ? '' : ' (${action['duration_minutes']} min)'}.';
-    }
-    if (action['intent'] == 'event') {
-      return 'Log “${action['title'] ?? 'activity'}”${action['date'] == null ? '' : ' on ${action['date']}'}${action['time'] == null ? '' : ' at ${action['time']}'}${action['duration_minutes'] == null ? '' : ' for ${action['duration_minutes']} min'}.';
-    }
-    final title =
-        action['title']?.toString() ??
-        action['habit_name']?.toString() ??
-        'Untitled';
-    final details = [
-      if (action['date'] != null) 'date ${action['date']}',
-      if (action['duration_minutes'] != null)
-        '${action['duration_minutes']} min',
-      if (action['period'] != null) '${action['period']} goal',
-    ];
-    return 'Create “$title”${details.isEmpty ? '' : ' (${details.join(', ')})'}.';
+    final values = action['values'] as Map;
+    final details = values.entries
+        .map((entry) => '${entry.key}: ${entry.value}')
+        .join(' | ');
+    return [
+      if (action['id'] != null) 'Record ${action['id']}',
+      if (details.isNotEmpty) details,
+    ].join(' | ');
   }
 
   void _scrollToEnd() {
@@ -257,11 +256,11 @@ class _AssistantPageState extends State<AssistantPage> {
             color: statusColor,
           ),
           _StatusItem(
-            label: 'Ollama',
-            value: online ? 'Available' : 'Not started',
+            label: widget.aiProvider == 'groq' ? 'GroqCloud' : 'Ollama',
+            value: online ? 'Configured' : 'Not started',
             color: statusColor,
           ),
-          const _StatusItem(label: 'Model', value: 'Qwen3 4B', color: appCyan),
+          _StatusItem(label: 'Model', value: widget.aiModel, color: appCyan),
           const _StatusItem(
             label: 'Backend',
             value: 'Connected',

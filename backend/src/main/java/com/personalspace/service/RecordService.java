@@ -23,7 +23,16 @@ public class RecordService {
         Map.entry("medicine", new Resource("medicine_records", Set.of("medicine_name", "scheduled_at", "taken_at", "status", "dose", "notes", "privacy_class"), "COALESCE(taken_at, scheduled_at, created_at) DESC", null, "delete")),
         Map.entry("plans", new Resource("plans", Set.of("title", "planned_start", "planned_end", "planned_minutes", "linked_task_id", "category", "status"), "planned_start DESC", null, "delete")),
         Map.entry("study", new Resource("study_sessions", Set.of("subject", "started_at", "ended_at", "duration_minutes", "notes", "goal_id", "roadmap_item_id", "task_id"), "started_at DESC", null, "delete")),
-        Map.entry("distractions", new Resource("distraction_logs", Set.of("app_name", "category", "started_at", "duration_minutes", "duration_seconds", "notes"), "started_at DESC", null, "delete"))
+        Map.entry("distractions", new Resource("distraction_logs", Set.of("app_name", "category", "started_at", "duration_minutes", "duration_seconds", "notes"), "started_at DESC", null, "delete")),
+        Map.entry("reminders", new Resource("reminders", Set.of("title", "remind_at", "category", "recurrence", "enabled", "notes"), "remind_at", null, "delete")),
+        Map.entry("exams", new Resource("exams", Set.of("title", "subject", "date", "target_score", "status", "notes", "unit_count"), "date DESC", null, "delete")),
+        Map.entry("topics", new Resource("exam_topics", Set.of("exam_id", "title", "confidence_level", "status", "unit_index", "position", "importance", "difficult", "revision_needed", "personal_notes"), "unit_index, position", null, "delete")),
+        Map.entry("roadmaps", new Resource("roadmaps", Set.of("goal_id", "title", "start_date", "target_date", "pace_type", "status"), "created_at DESC", null, "delete")),
+        Map.entry("milestones", new Resource("milestones", Set.of("roadmap_id", "title", "order_index", "planned_start", "planned_end", "status"), "order_index", null, "delete")),
+        Map.entry("roadmap-items", new Resource("roadmap_items", Set.of("milestone_id", "title", "order_index", "planned_date", "completion_date", "status", "progress"), "order_index", null, "delete")),
+        Map.entry("subtasks", new Resource("task_subtasks", Set.of("task_id", "title", "status", "completed_at"), "created_at", null, "delete")),
+        Map.entry("goal-activities", new Resource("goal_activities", Set.of("goal_id", "activity", "activity_date", "occurred_at", "duration_minutes", "category"), "occurred_at DESC", null, "delete")),
+        Map.entry("check-ins", new Resource("check_ins", Set.of("goal_id", "roadmap_item_id", "date", "result", "progress_percent", "reason", "note"), "date DESC", null, "delete"))
     );
 
     private final RecordRepository repository;
@@ -87,6 +96,8 @@ public class RecordService {
             case "medicine" -> "medicine_name";
             case "study" -> "subject";
             case "distractions" -> "app_name";
+            case "goal-activities" -> "activity";
+            case "check-ins" -> "result";
             default -> "title";
         };
         if (create && (!(body.get(required) instanceof String text) || text.isBlank()))
@@ -95,6 +106,8 @@ public class RecordService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period is required");
         if (name.equals("events") && create && !(body.get("start_at") instanceof String))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "start_at is required");
+        if (create && name.equals("reminders") && !(body.get("remind_at") instanceof String))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "remind_at is required");
         if (name.equals("health-logs") && create && !(body.get("logged_at") instanceof String))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "logged_at is required");
         if (name.equals("plans") && create && !(body.get("planned_start") instanceof String))

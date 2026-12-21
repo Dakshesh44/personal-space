@@ -64,6 +64,8 @@ Content-Type: application/json
 
 ## Legacy API coverage still to port
 
-The previous FastAPI service also exposes reminders, task subtasks, goal activities/progress, plans, timeline and analytics, medicine and health logs, study/focus/reading sessions, screen-time and browser activity, devices, sync, AI, roadmaps, check-ins, routines, search, import/export, audit, exams, and exam topics. Those endpoints are not implemented in Java yet. The Flutter UI still contains workflows that call them, so those workflows are not ready against the Spring service.
+The Java service now supports reminders, task subtasks, goal activity and progress, roadmaps and recovery, check-ins, exams and topics, focus sessions, weekly reviews, search, and activity summaries for recorded application usage. The desktop app handles AI requests through its configured model provider.
+
+Browser extension activity collection, device synchronization, import/export, and the older server-side AI routes remain unimplemented in Java. Browser activity summaries currently contain no collected website segments. The Windows launcher uses `backend/target/personal-space-api-v2.jar` after running Maven package.
 
 The browser extension also depends on profile-token endpoints that are not part of the current Java contract. Do not pair it against the Java service until that API is ported.

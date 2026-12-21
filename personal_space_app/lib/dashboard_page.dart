@@ -2175,7 +2175,7 @@ class _QuickAddDialogState extends State<_QuickAddDialog> {
           'period': 'weekly',
         });
       } else if (type == 'health') {
-        await widget.client.create('health', {
+        await widget.client.create('health-logs', {
           'logged_at': DateTime.now().toUtc().toIso8601String(),
           'metric': title,
         });
